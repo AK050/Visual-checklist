@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visual Checklist & Quiz — Dashboard Beoordeling</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f4f0;min-height:100vh;padding:24px 16px 48px;color:#1a1a1a}
+.page-title{max-width:620px;margin:0 auto 18px;font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.06em}
+.card{background:#fff;border-radius:14px;border:1px solid #e5e5e0;max-width:620px;margin:0 auto 24px;overflow:hidden}
+.card-header{padding:20px 22px 16px;border-bottom:1px solid #f0f0ec}
+.card-header h2{font-size:17px;font-weight:600;margin-bottom:4px}
+.card-header p{font-size:13px;color:#666}
+.score-box{margin:16px 22px;background:#f7f7f4;border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:16px}
+.score-num{font-size:26px;font-weight:600;min-width:52px}
+.score-right{flex:1}
+.score-lbl{font-size:12px;color:#888;margin-bottom:5px}
+.prog-outer{height:8px;background:#e5e5e0;border-radius:4px;overflow:hidden}
+.prog-inner{height:100%;border-radius:4px;transition:width .35s ease;background:#185FA5}
+.verdict{font-size:12px;font-weight:600;padding:4px 11px;border-radius:999px;white-space:nowrap;align-self:center}
+.sections{padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.section{border:1px solid #e5e5e0;border-radius:10px;overflow:hidden}
+.sec-hdr{display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;user-select:none;background:#fff;transition:background .1s}
+.sec-hdr:hover{background:#f7f7f4}
+.sec-ico{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sec-title{font-size:13px;font-weight:600;flex:1}
+.sec-tally{font-size:12px;color:#888;margin-right:2px}
+.chev{font-size:13px;color:#aaa;transition:transform .2s;display:inline-block}
+.chev.open{transform:rotate(180deg)}
+.sec-body{border-top:1px solid #f0f0ec;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+.item{display:flex;align-items:flex-start;gap:9px;padding:8px 9px;border-radius:7px;cursor:pointer;transition:background .1s}
+.item:hover{background:#f7f7f4}
+.cb{width:18px;height:18px;border-radius:4px;border:1.5px solid #ccc;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .15s;font-size:11px;color:#fff}
+.cb.chk{background:#185FA5;border-color:#185FA5}
+.item-txt{font-size:13px;line-height:1.5;color:#1a1a1a}
+.footer{padding:12px 22px;border-top:1px solid #f0f0ec;display:flex;justify-content:space-between;align-items:center}
+.footer p{font-size:12px;color:#aaa}
+.reset{font-size:12px;color:#888;background:none;border:1px solid #ddd;border-radius:7px;padding:5px 13px;cursor:pointer}
+.reset:hover{background:#f7f7f4}
+.example-toggle{display:flex;align-items:center;gap:7px;margin:4px 12px 10px;padding:7px 10px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;color:#185FA5;background:#E6F1FB;border:none;width:calc(100% - 24px);transition:background .1s}
+.example-toggle:hover{background:#B5D4F4}
+.ex-chev{font-size:11px;margin-left:auto;transition:transform .2s;display:inline-block}
+.ex-chev.open{transform:rotate(180deg)}
+.example-panel{margin:0 12px 12px;border-radius:8px;border:1px solid #B5D4F4;background:#f7fbff;overflow:hidden;display:none}
+.example-panel.open{display:block}
+.example-lbl{font-size:11px;font-weight:600;color:#185FA5;text-transform:uppercase;letter-spacing:.05em;padding:9px 12px 4px}
+.example-tip{font-size:12px;color:#0C447C;padding:0 12px 10px;line-height:1.6}
+.example-svg{padding:4px 12px 12px}
+
+/* ── QUIZ ── */
+.quiz-card{background:#fff;border-radius:14px;border:1px solid #e5e5e0;max-width:620px;margin:0 auto 24px;overflow:hidden}
+.quiz-header{padding:20px 22px 16px;border-bottom:1px solid #f0f0ec;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quiz-header-left h2{font-size:17px;font-weight:600;margin-bottom:4px}
+.quiz-header-left p{font-size:13px;color:#666}
+.quiz-score-pill{font-size:13px;font-weight:600;padding:5px 14px;border-radius:999px;background:#f7f7f4;color:#1a1a1a;white-space:nowrap;flex-shrink:0}
+.quiz-progress{display:flex;align-items:center;gap:10px;padding:12px 22px;border-bottom:1px solid #f0f0ec;background:#fafaf8}
+.q-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;border:2px solid #e5e5e0;color:#aaa;transition:all .2s;flex-shrink:0;cursor:default}
+.q-dot.active{border-color:#185FA5;color:#185FA5;background:#E6F1FB}
+.q-dot.correct{border-color:#3B6D11;background:#EAF3DE;color:#3B6D11}
+.q-dot.wrong{border-color:#A32D2D;background:#FCEBEB;color:#A32D2D}
+.q-dot.skipped{border-color:#ccc;background:#f7f7f4;color:#aaa}
+.quiz-body{padding:20px 22px}
+.visual-box{border-radius:10px;border:1px solid #e5e5e0;overflow:hidden;margin-bottom:18px;background:#fafaf8}
+.visual-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;padding:9px 14px 0}
+.visual-svg-wrap{padding:12px 14px 14px}
+.q-question{font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:14px;line-height:1.5}
+.q-options{display:flex;flex-direction:column;gap:7px}
+.q-opt{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:9px;border:1.5px solid #e5e5e0;cursor:pointer;transition:all .15s;font-size:13px;color:#1a1a1a;background:#fff;user-select:none}
+.q-opt:hover:not(.locked){border-color:#185FA5;background:#E6F1FB}
+.q-opt.selected{border-color:#185FA5;background:#E6F1FB;color:#0C447C}
+.q-opt.correct{border-color:#3B6D11;background:#EAF3DE;color:#3B6D11}
+.q-opt.wrong{border-color:#A32D2D;background:#FCEBEB;color:#A32D2D}
+.opt-letter{width:22px;height:22px;border-radius:50%;background:#f0f0ec;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.q-opt.selected .opt-letter{background:#185FA5;color:#fff}
+.q-opt.correct .opt-letter{background:#3B6D11;color:#fff}
+.q-opt.wrong .opt-letter{background:#A32D2D;color:#fff}
+.q-feedback{margin-top:14px;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.5;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:#EAF3DE;color:#27500A;border:1px solid #C0DD97}
+.q-feedback.nok{background:#FCEBEB;color:#791F1F;border:1px solid #F7C1C1}
+.quiz-nav{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:16px;border-top:1px solid #f0f0ec}
+.nav-btn{font-size:13px;font-weight:600;padding:8px 18px;border-radius:8px;cursor:pointer;transition:all .15s;border:1.5px solid #e5e5e0;background:#fff;color:#1a1a1a}
+.nav-btn:hover:not(:disabled){background:#f7f7f4}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.nav-btn.primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.nav-btn.primary:hover:not(:disabled){background:#0C447C;border-color:#0C447C}
+.q-counter{font-size:13px;color:#888}
+.quiz-result{padding:28px 22px;text-align:center;display:none}
+.result-emoji{font-size:40px;margin-bottom:10px}
+.result-score{font-size:32px;font-weight:700;margin-bottom:6px}
+.result-msg{font-size:14px;color:#555;margin-bottom:22px;line-height:1.5}
+.result-breakdown{display:flex;flex-direction:column;gap:6px;text-align:left;margin-bottom:22px}
+.rb-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:13px}
+.rb-row.ok{background:#EAF3DE;color:#27500A}
+.rb-row.nok{background:#FCEBEB;color:#791F1F}
+.rb-ico{font-size:16px;flex-shrink:0}
+.retry-btn{font-size:13px;font-weight:600;padding:9px 22px;border-radius:8px;cursor:pointer;background:#185FA5;color:#fff;border:none}
+.retry-btn:hover{background:#0C447C}
+</style>
+</head>
+<body>
+
+<div class="page-title">Dashboard beoordeling — Studenten tool</div>
+
+<!-- ══ CHECKLIST ══ -->
+<div class="card">
+  <div class="card-header">
+    <h2>✓ Visual Checklist</h2>
+    <p>Vink per criterium aan of de visual eraan voldoet. De score wordt live bijgehouden.</p>
+  </div>
+  <div class="score-box">
+    <div class="score-num" id="sNum">0/9</div>
+    <div class="score-right">
+      <div class="score-lbl">Totaalscore</div>
+      <div class="prog-outer"><div class="prog-inner" id="prog" style="width:0%"></div></div>
+    </div>
+    <div class="verdict" id="verdict" style="background:#f1efe8;color:#888">Nog beoordelen</div>
+  </div>
+  <div class="sections" id="sections"></div>
+  <div class="footer">
+    <p>Gebaseerd op de criteria voor aantrekkelijke en informatieve dashboards</p>
+    <button class="reset" onclick="resetAll()">↺ Reset</button>
+  </div>
+</div>
+
+<!-- ══ QUIZ ══ -->
+<div class="quiz-card">
+  <div class="quiz-header">
+    <div class="quiz-header-left">
+      <h2>🔍 Quiz — Spot het probleem</h2>
+      <p>Bekijk elke visual en kies welk criterium <em>niet</em> goed is toegepast.</p>
+    </div>
+    <div class="quiz-score-pill" id="qScorePill">0 / 5</div>
+  </div>
+  <div class="quiz-progress" id="qProgress"></div>
+  <div id="quizBody"></div>
+</div>
+
+<script>
+/* ═══════════════════════════
+   CHECKLIST
+═══════════════════════════ */
+const DATA = [
+  {
+    id:'boodschap',title:'Duidelijke boodschap',bg:'#E6F1FB',emoji:'🎯',
+    items:['In één oogopslag is duidelijk waarop antwoord wordt gegeven','De titel of ondertitel beschrijft de conclusie of kernboodschap'],
+    exTip:'Schrijf een titel die de conclusie bevat, niet alleen een omschrijving van de data. De kijker moet meteen begrijpen wat de boodschap is.',
+    exSvg:`<svg viewBox="0 0 380 150" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto" font-family="sans-serif">
+      <!-- FOUT -->
+      <rect x="10" y="10" width="170" height="130" rx="8" fill="#fff8f8" stroke="#F7C1C1" stroke-width="1.5"/>
+      <text x="95" y="32" font-size="11" fill="#A32D2D" text-anchor="middle" font-weight="600">✗ Onduidelijk</text>
+      <text x="95" y="52" font-size="12" fill="#555" text-anchor="middle">Omzet per regio</text>
+      <rect x="28" y="64" width="22" height="50" rx="3" fill="#e0e0db"/>
+      <rect x="60" y="56" width="22" height="58" rx="3" fill="#e0e0db"/>
+      <rect x="92" y="44" width="22" height="70" rx="3" fill="#e0e0db"/>
+      <rect x="124" y="70" width="22" height="44" rx="3" fill="#e0e0db"/>
+      <text x="39" y="126" font-size="9" fill="#aaa" text-anchor="middle">N</text>
+      <text x="71" y="126" font-size="9" fill="#aaa" text-anchor="middle">O</text>
+      <text x="103" y="126" font-size="9" fill="#aaa" text-anchor="middle">W</text>
+      <text x="135" y="126" font-size="9" fill="#aaa" text-anchor="middle">Z</text>
+      <text x="95" y="142" font-size="9" fill="#A32D2D" text-anchor="middle">Wat moet de kijker hieruit halen?</text>
+      <!-- GOED -->
+      <rect x="200" y="10" width="170" height="130" rx="8" fill="#f7fbff" stroke="#B5D4F4" stroke-width="1.5"/>
+      <text x="285" y="32" font-size="11" fill="#0C447C" text-anchor="middle" font-weight="600">✓ Duidelijk</text>
+      <text x="285" y="50" font-size="11" fill="#185FA5" text-anchor="middle" font-weight="600">West presteert het best</text>
+      <rect x="218" y="64" width="22" height="50" rx="3" fill="#e0e0db"/>
+      <rect x="250" y="56" width="22" height="58" rx="3" fill="#e0e0db"/>
+      <rect x="282" y="44" width="22" height="70" rx="3" fill="#185FA5"/>
+      <rect x="314" y="70" width="22" height="44" rx="3" fill="#e0e0db"/>
+      <text x="229" y="126" font-size="9" fill="#aaa" text-anchor="middle">N</text>
+      <text x="261" y="126" font-size="9" fill="#aaa" text-anchor="middle">O</text>
+      <text x="293" y="126" font-size="9" fill="#185FA5" text-anchor="middle" font-weight="700">W</text>
+      <text x="325" y="126" font-size="9" fill="#aaa" text-anchor="middle">Z</text>
+      <text x="285" y="142" font-size="9" fill="#3B6D11" text-anchor="middle">De conclusie staat in de titel</text>
+    </svg>`
+  },
+  {
+    id:'aandacht',title:'Aandacht & leesrichting',bg:'#EAF3DE',emoji:'👁️',
+    items:['Het oog wordt direct naar de belangrijkste visual getrokken (Z-layout)','De informatie vloeit logisch van links→rechts en boven→beneden'],
+    exTip:'Volg het Z-patroon: zet het belangrijkste linksboven, ondersteunende info rechtsboven, een grafiek linksonder en details rechtsonder.',
+    exSvg:`<svg viewBox="0 0 380 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto" font-family="sans-serif">
+      <!-- vier kwadranten -->
+      <rect x="10" y="10" width="165" height="70" rx="7" fill="#185FA5"/>
+      <text x="92" y="38" font-size="11" fill="#E6F1FB" text-anchor="middle" font-weight="600">① Kernboodschap</text>
+      <text x="92" y="58" font-size="22" fill="#fff" text-anchor="middle" font-weight="700">€2,4M</text>
+      <text x="92" y="74" font-size="10" fill="#B5D4F4" text-anchor="middle">+12% t.o.v. vorig jaar</text>
+
+      <rect x="185" y="10" width="185" height="70" rx="7" fill="#E6F1FB" stroke="#B5D4F4" stroke-width="1"/>
+      <text x="277" y="35" font-size="11" fill="#185FA5" text-anchor="middle" font-weight="600">② Ondersteunend</text>
+      <text x="277" y="55" font-size="12" fill="#185FA5" text-anchor="middle">Orders: 4.712</text>
+      <text x="277" y="72" font-size="12" fill="#185FA5" text-anchor="middle">Marge: 14%</text>
+
+      <rect x="10" y="95" width="245" height="75" rx="7" fill="#f4f4f0" stroke="#e5e5e0" stroke-width="1"/>
+      <text x="30" y="115" font-size="11" fill="#888" font-weight="600">③ Grafiek</text>
+      <polyline points="25,158 65,145 105,150 145,132 185,138 225,122 245,118" fill="none" stroke="#185FA5" stroke-width="2.5" stroke-linecap="round"/>
+
+      <rect x="265" y="95" width="105" height="75" rx="7" fill="#f4f4f0" stroke="#e5e5e0" stroke-width="1"/>
+      <text x="317" y="115" font-size="11" fill="#888" text-anchor="middle" font-weight="600">④ Detail</text>
+      <rect x="275" y="124" width="85" height="8" rx="3" fill="#ddd"/>
+      <rect x="275" y="138" width="60" height="8" rx="3" fill="#ddd"/>
+      <rect x="275" y="152" width="72" height="8" rx="3" fill="#ddd"/>
+
+      <!-- Z-pijl -->
+      <path d="M175 45 L185 45" stroke="#3B6D11" stroke-width="2" marker-end="url(#arr)" fill="none"/>
+      <path d="M185 80 Q140 90 10 95" stroke="#3B6D11" stroke-width="2" stroke-dasharray="5,3" fill="none"/>
+      <path d="M255 132 L265 132" stroke="#3B6D11" stroke-width="2" fill="none"/>
+      <defs>
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#3B6D11"/>
+        </marker>
+      </defs>
+      <text x="190" y="175" font-size="10" fill="#3B6D11" text-anchor="middle">Z-patroon: ① → ② → ③ → ④</text>
+    </svg>`
+  },
+  {
+    id:'nadruk',title:'Nadruk via ontwerp',bg:'#FAEEDA',emoji:'🎨',
+    items:['Kleur wordt gebruikt om het belangrijkste te benadrukken','Grootte en plaatsing versterken de informatiehiërarchie'],
+    exTip:'Gebruik maar één accentkleur voor het belangrijkste element. Zet alles wat minder belangrijk is op grijs — zo valt het accent direct op.',
+    exSvg:`<svg viewBox="0 0 380 155" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto" font-family="sans-serif">
+      <!-- FOUT: alles gekleurd -->
+      <rect x="10" y="10" width="170" height="135" rx="8" fill="#fff8f8" stroke="#F7C1C1" stroke-width="1.5"/>
+      <text x="95" y="30" font-size="11" fill="#A32D2D" text-anchor="middle" font-weight="600">✗ Alles gekleurd</text>
+      <rect x="25" y="40" width="28" height="70" rx="3" fill="#185FA5"/>
+      <rect x="63" y="55" width="28" height="55" rx="3" fill="#1D9E75"/>
+      <rect x="101" y="35" width="28" height="75" rx="3" fill="#EF9F27"/>
+      <rect x="139" y="65" width="28" height="45" rx="3" fill="#D85A30"/>
+      <text x="95" y="126" font-size="9" fill="#A32D2D" text-anchor="middle">Niets valt op — alles schreeuwt</text>
+      <text x="39" y="118" font-size="8" fill="#555" text-anchor="middle">A</text>
+      <text x="77" y="118" font-size="8" fill="#555" text-anchor="middle">B</text>
+      <text x="115" y="118" font-size="8" fill="#555" text-anchor="middle">C</text>
+      <text x="153" y="118" font-size="8" fill="#555" text-anchor="middle">D</text>
+
+      <!-- GOED: één accent -->
+      <rect x="200" y="10" width="170" height="135" rx="8" fill="#f7fbff" stroke="#B5D4F4" stroke-width="1.5"/>
+      <text x="285" y="30" font-size="11" fill="#0C447C" text-anchor="middle" font-weight="600">✓ Één accent</text>
+      <rect x="215" y="40" width="28" height="70" rx="3" fill="#d5d5d0"/>
+      <rect x="253" y="55" width="28" height="55" rx="3" fill="#d5d5d0"/>
+      <rect x="291" y="35" width="28" height="75" rx="3" fill="#185FA5"/>
+      <rect x="329" y="65" width="28" height="45" rx="3" fill="#d5d5d0"/>
+      <text x="305" y="22" font-size="9" fill="#185FA5" text-anchor="middle">★ hoogste</text>
+      <text x="285" y="126" font-size="9" fill="#3B6D11" text-anchor="middle">C springt er direct uit</text>
+      <text x="229" y="118" font-size="8" fill="#aaa" text-anchor="middle">A</text>
+      <text x="267" y="118" font-size="8" fill="#aaa" text-anchor="middle">B</text>
+      <text x="305" y="118" font-size="8" fill="#185FA5" text-anchor="middle" font-weight="700">C</text>
+      <text x="343" y="118" font-size="8" fill="#aaa" text-anchor="middle">D</text>
+    </svg>`
+  },
+  {
+    id:'rust',title:'Rust & witruimte',bg:'#EEEDFE',emoji:'🧘',
+    items:['Er is voldoende witruimte zodat de visual niet druk aanvoelt','Elementen staan niet te dicht op elkaar gepropt'],
+    exTip:'Witruimte is geen lege ruimte — het is ademruimte. Ruime padding binnen elementen en genoeg afstand ertussen maakt een visual direct rustiger en professioneler.',
+    exSvg:`<svg viewBox="0 0 380 150" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto" font-family="sans-serif">
+      <!-- FOUT: gepropt -->
+      <rect x="10" y="10" width="170" height="130" rx="8" fill="#fff8f8" stroke="#F7C1C1" stroke-width="1.5"/>
+      <text x="95" y="28" font-size="11" fill="#A32D2D" text-anchor="middle" font-weight="600">✗ Geen witruimte</text>
+      <rect x="13" y="33" width="50" height="30" rx="2" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="0.5"/>
+      <text x="18" y="46" font-size="7" fill="#534AB7">Omzet</text>
+      <text x="18" y="58" font-size="10" fill="#26215C" font-weight="700">€2,4M</text>
+      <rect x="65" y="33" width="50" height="30" rx="2" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="0.5"/>
+      <text x="70" y="46" font-size="7" fill="#534AB7">Orders</text>
+      <text x="70" y="58" font-size="10" fill="#26215C" font-weight="700">4.712</text>
+      <rect x="117" y="33" width="50" height="30" rx="2" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="0.5"/>
+      <text x="122" y="46" font-size="7" fill="#534AB7">Klanten</text>
+      <text x="122" y="58" font-size="10" fill="#26215C" font-weight="700">1.238</text>
+      <rect x="13" y="65" width="50" height="30" rx="2" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="0.5"/>
+      <text x="18" y="78" font-size="7" fill="#534AB7">Marge</text>
+      <text x="18" y="90" font-size="10" fill="#26215C" font-weight="700">14,2%</text>
+      <rect x="65" y="65" width="50" height="30" rx="2" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="0.5"/>
+      <text x="70" y="78" font-size="7" fill="#534AB7">Winst</text>
+      <text x="70" y="90" font-size="10" fill="#26215C" font-weight="700">€0,6M</text>
+      <rect x="117" y="65" width="50" height="30" rx="2" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="0.5"/>
+      <text x="122" y="78" font-size="7" fill="#534AB7">Kosten</text>
+      <text x="122" y="90" font-size="10" fill="#26215C" font-weight="700">€1,8M</text>
+      <text x="95" y="120" font-size="9" fill="#A32D2D" text-anchor="middle">Alles plakt, geen rust</text>
+
+      <!-- GOED: witruimte -->
+      <rect x="200" y="10" width="170" height="130" rx="8" fill="#f7f4ff" stroke="#AFA9EC" stroke-width="1.5"/>
+      <text x="285" y="28" font-size="11" fill="#26215C" text-anchor="middle" font-weight="600">✓ Genoeg ruimte</text>
+      <rect x="212" y="36" width="65" height="42" rx="6" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+      <text x="224" y="52" font-size="9" fill="#534AB7">Omzet</text>
+      <text x="224" y="70" font-size="14" fill="#26215C" font-weight="700">€2,4M</text>
+      <rect x="293" y="36" width="65" height="42" rx="6" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1"/>
+      <text x="305" y="52" font-size="9" fill="#534AB7">Orders</text>
+      <text x="305" y="70" font-size="14" fill="#26215C" font-weight="700">4.712</text>
+      <text x="285" y="120" font-size="9" fill="#3B6D11" text-anchor="middle">Ruime padding, rustiger oog</text>
+    </svg>`
+  },
+  {
+    id:'grafisch',title:'Grafische presentatie',bg:'#FAECE7',emoji:'📊',
+    items:['Het gekozen grafiektype past bij de data en de boodschap'],
+    exTip:'Elk grafiektype heeft een eigen doel. Kies bewust op basis van wat je wilt laten zien.',
+    exSvg:`<svg viewBox="0 0 380 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto" font-family="sans-serif">
+      <!-- staaf -->
+      <rect x="10" y="10" width="82" height="90" rx="7" fill="#fafaf8" stroke="#e5e5e0" stroke-width="1"/>
+      <text x="51" y="27" font-size="10" fill="#993C1D" text-anchor="middle" font-weight="600">Vergelijking</text>
+      <rect x="20" y="72" width="14" height="22" rx="2" fill="#D85A30"/>
+      <rect x="38" y="55" width="14" height="39" rx="2" fill="#D85A30"/>
+      <rect x="56" y="42" width="14" height="52" rx="2" fill="#D85A30"/>
+      <rect x="74" y="62" width="14" height="32" rx="2" fill="#D85A30"/>
+      <text x="51" y="105" font-size="9" fill="#993C1D" text-anchor="middle">Staafgrafiek</text>
+
+      <!-- lijn -->
+      <rect x="100" y="10" width="82" height="90" rx="7" fill="#fafaf8" stroke="#e5e5e0" stroke-width="1"/>
+      <text x="141" y="27" font-size="10" fill="#0C447C" text-anchor="middle" font-weight="600">Trend</text>
+      <polyline points="110,75 124,62 138,66 152,50 166,54 176,42" fill="none" stroke="#185FA5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="141" y="105" font-size="9" fill="#0C447C" text-anchor="middle">Lijndiagram</text>
+
+      <!-- donut -->
+      <rect x="190" y="10" width="82" height="90" rx="7" fill="#fafaf8" stroke="#e5e5e0" stroke-width="1"/>
+      <text x="231" y="27" font-size="10" fill="#27500A" text-anchor="middle" font-weight="600">Aandeel</text>
+      <path d="M231,58 L231,36 A22,22 0 0,1 250,69 Z" fill="#185FA5"/>
+      <path d="M231,58 L250,69 A22,22 0 0,1 209,72 Z" fill="#1D9E75"/>
+      <path d="M231,58 L209,72 A22,22 0 0,1 231,36 Z" fill="#EF9F27"/>
+      <circle cx="231" cy="58" r="10" fill="#fafaf8"/>
+      <text x="231" y="105" font-size="9" fill="#27500A" text-anchor="middle">Donut / taart</text>
+
+      <!-- histogram -->
+      <rect x="280" y="10" width="90" height="90" rx="7" fill="#fafaf8" stroke="#e5e5e0" stroke-width="1"/>
+      <text x="325" y="27" font-size="10" fill="#534AB7" text-anchor="middle" font-weight="600">Verdeling</text>
+      <rect x="290" y="78" width="12" height="16" rx="2" fill="#7F77DD"/>
+      <rect x="304" y="62" width="12" height="32" rx="2" fill="#7F77DD"/>
+      <rect x="318" y="48" width="12" height="46" rx="2" fill="#7F77DD"/>
+      <rect x="332" y="58" width="12" height="36" rx="2" fill="#7F77DD"/>
+      <rect x="346" y="72" width="12" height="22" rx="2" fill="#7F77DD"/>
+      <text x="325" y="105" font-size="9" fill="#534AB7" text-anchor="middle">Histogram</text>
+
+      <!-- legenda -->
+      <rect x="10" y="118" width="360" height="72" rx="7" fill="#fafaf8" stroke="#e5e5e0" stroke-width="1"/>
+      <text x="190" y="136" font-size="10" fill="#555" text-anchor="middle" font-weight="600">Wanneer gebruik je welk type?</text>
+      <text x="20" y="153" font-size="10" fill="#993C1D">■</text><text x="32" y="153" font-size="10" fill="#555">Staaf → categorieën vergelijken</text>
+      <text x="200" y="153" font-size="10" fill="#0C447C">■</text><text x="212" y="153" font-size="10" fill="#555">Lijn → trend over tijd</text>
+      <text x="20" y="170" font-size="10" fill="#27500A">■</text><text x="32" y="170" font-size="10" fill="#555">Donut → aandelen (max. 5)</text>
+      <text x="200" y="170" font-size="10" fill="#534AB7">■</text><text x="212" y="170" font-size="10" fill="#555">Histogram → verdeling</text>
+    </svg>`
+  }
+];
+const state={};
+DATA.forEach(s=>s.items.forEach((_,i)=>state[s.id+'_'+i]=false));
+const total=DATA.reduce((a,s)=>a+s.items.length,0);
+function checked(){return Object.values(state).filter(Boolean).length;}
+function updateScore(){
+  const c=checked(),pct=Math.round(c/total*100);
+  document.getElementById('sNum').textContent=c+'/'+total;
+  document.getElementById('prog').style.width=pct+'%';
+  const v=document.getElementById('verdict');
+  if(c===0){v.textContent='Nog beoordelen';v.style.background='#f1efe8';v.style.color='#888';}
+  else if(pct<50){v.textContent='Verbetering nodig';v.style.background='#FCEBEB';v.style.color='#A32D2D';}
+  else if(pct<80){v.textContent='Goed bezig!';v.style.background='#FAEEDA';v.style.color='#854F0B';}
+  else if(pct<100){v.textContent='Bijna perfect';v.style.background='#EAF3DE';v.style.color='#3B6D11';}
+  else{v.textContent='Uitstekend! ✓';v.style.background='#EAF3DE';v.style.color='#3B6D11';}
+  DATA.forEach(s=>{const n=s.items.filter((_,i)=>state[s.id+'_'+i]).length;const el=document.getElementById('tally_'+s.id);if(el)el.textContent=n+'/'+s.items.length;});
+}
+function toggle(sid,idx){const k=sid+'_'+idx;state[k]=!state[k];const cb=document.getElementById('cb_'+k);cb.classList.toggle('chk',state[k]);cb.textContent=state[k]?'✓':'';updateScore();}
+function toggleSection(id){const body=document.getElementById('body_'+id);const chev=document.getElementById('chev_'+id);const open=body.style.display!=='none';body.style.display=open?'none':'flex';chev.classList.toggle('open',!open);}
+function resetAll(){Object.keys(state).forEach(k=>state[k]=false);document.querySelectorAll('.cb').forEach(el=>{el.classList.remove('chk');el.textContent='';});updateScore();}
+document.getElementById('sections').innerHTML=DATA.map(s=>`
+  <div class="section">
+    <div class="sec-hdr" onclick="toggleSection('${s.id}')">
+      <div class="sec-ico" style="background:${s.bg}">${s.emoji}</div>
+      <span class="sec-title">${s.title}</span>
+      <span class="sec-tally" id="tally_${s.id}">0/${s.items.length}</span>
+      <span class="chev open" id="chev_${s.id}">▼</span>
+    </div>
+    <div class="sec-body" id="body_${s.id}">
+      ${s.items.map((item,i)=>`<div class="item" onclick="toggle('${s.id}',${i})"><div class="cb" id="cb_${s.id}_${i}"></div><span class="item-txt">${item}</span></div>`).join('')}
+    </div>
+    <button class="example-toggle" onclick="toggleExample('${s.id}')">
+      💡 Bekijk goed voorbeeld <span class="ex-chev" id="exChev_${s.id}">▼</span>
+    </button>
+    <div class="example-panel" id="exPanel_${s.id}">
+      <div class="example-lbl">Goed voorbeeld — ${s.title}</div>
+      <div class="example-tip">${s.exTip}</div>
+      <div class="example-svg">${s.exSvg}</div>
+    </div>
+  </div>`).join('');
+function toggleExample(id){
+  const panel=document.getElementById('exPanel_'+id);
+  const chev=document.getElementById('exChev_'+id);
+  const open=panel.classList.toggle('open');
+  chev.classList.toggle('open',open);
+}
+updateScore();
+
+/* ═══════════════════════════
+   QUIZ
+═══════════════════════════ */
+const QUESTIONS = [
+  {
+    label: 'Vraag 1 — Staafgrafiek zonder titel',
+    description: 'Deze staafgrafiek toont verkoopcijfers per regio, maar heeft geen titel of ondertitel. De assen zijn gelabeld, maar de kernboodschap ontbreekt volledig.',
+    svg: `<svg viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">
+      <rect x="40" y="160" width="50" height="20" fill="#185FA5" rx="2"/>
+      <rect x="110" y="130" width="50" height="50" fill="#185FA5" rx="2"/>
+      <rect x="180" y="100" width="50" height="80" fill="#185FA5" rx="2"/>
+      <rect x="250" y="70" width="50" height="110" fill="#185FA5" rx="2"/>
+      <rect x="320" y="50" width="50" height="130" fill="#185FA5" rx="2"/>
+      <line x1="35" y1="20" x2="35" y2="185" stroke="#ccc" stroke-width="1"/>
+      <line x1="35" y1="185" x2="390" y2="185" stroke="#ccc" stroke-width="1"/>
+      <text x="65" y="198" font-size="11" fill="#888" text-anchor="middle" font-family="sans-serif">Noord</text>
+      <text x="135" y="198" font-size="11" fill="#888" text-anchor="middle" font-family="sans-serif">Oost</text>
+      <text x="205" y="198" font-size="11" fill="#888" text-anchor="middle" font-family="sans-serif">West</text>
+      <text x="275" y="198" font-size="11" fill="#888" text-anchor="middle" font-family="sans-serif">Zuid</text>
+      <text x="345" y="198" font-size="11" fill="#888" text-anchor="middle" font-family="sans-serif">Centrum</text>
+      <text x="420" y="50" font-size="10" fill="#aaa" font-family="sans-serif">€ omzet</text>
+      <text x="28" y="185" font-size="10" fill="#ccc" text-anchor="end" font-family="sans-serif">0</text>
+      <text x="28" y="100" font-size="10" fill="#ccc" text-anchor="end" font-family="sans-serif">50K</text>
+      <text x="28" y="40" font-size="10" fill="#ccc" text-anchor="end" font-family="sans-serif">100K</text>
+    </svg>`,
+    answer: 0,
+    options: ['Duidelijke boodschap','Aandacht & leesrichting','Nadruk via ontwerp','Rust & witruimte','Grafische presentatie'],
+    feedback_correct: '✓ Correct! Er is geen titel of conclusie, dus de kijker weet niet wat de boodschap is. "Welke regio presteert het best?" — dat staat er nergens.',
+    feedback_wrong: '✗ Niet helemaal. Kijk naar wat er boven de grafiek ontbreekt: er is geen titel of ondertitel die vertelt wat de conclusie is. Dat raakt het criterium Duidelijke boodschap.'
+  },
+  {
+    label: 'Vraag 2 — Druk dashboard',
+    description: 'Dit dashboard heeft 8 grafieken, 3 tabellen en 12 KPI-kaarten op één pagina gepropt. Alles staat dicht op elkaar zonder adempauzes.',
+    svg: `<svg viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">
+      ${Array.from({length:20},(_,i)=>{
+        const col=i%5, row=Math.floor(i/5);
+        const x=8+col*94, y=8+row*46;
+        const h=18+Math.random()*20|0;
+        return `<rect x="${x}" y="${y}" width="86" height="38" rx="4" fill="#f0f0ec" stroke="#e0e0db" stroke-width="0.5"/>
+        <rect x="${x+6}" y="${y+18}" width="10" height="${h/2}" rx="1" fill="#185FA5"/>
+        <rect x="${x+19}" y="${y+10}" width="10" height="${h}" rx="1" fill="#185FA5"/>
+        <rect x="${x+32}" y="${y+14}" width="10" height="${h-6}" rx="1" fill="#185FA5"/>
+        <rect x="${x+45}" y="${y+20}" width="10" height="${h/3}" rx="1" fill="#185FA5"/>
+        <text x="${x+4}" y="${y+10}" font-size="7" fill="#aaa" font-family="sans-serif">Grafiek ${i+1}</text>`;
+      }).join('')}
+    </svg>`,
+    answer: 3,
+    options: ['Duidelijke boodschap','Aandacht & leesrichting','Nadruk via ontwerp','Rust & witruimte','Grafische presentatie'],
+    feedback_correct: '✓ Correct! Er is vrijwel geen witruimte. Alles staat zo dicht op elkaar dat de pagina overweldigend aanvoelt — rust ontbreekt volledig.',
+    feedback_wrong: '✗ Niet helemaal. Let op hoe weinig ruimte er tussen de elementen zit. Er is geen witruimte om de blik tot rust te laten komen. Dat is het criterium Rust & witruimte.'
+  },
+  {
+    label: 'Vraag 3 — Taartdiagram voor tijdreeks',
+    description: 'De ontwerper wil de omzetontwikkeling van januari t/m december tonen. Hiervoor is een taartdiagram gekozen met 12 segmenten.',
+    svg: `<svg viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">
+      <g transform="translate(140,100)">
+        ${[
+          {d:"M0,0 L0,-80 A80,80 0 0,1 69.3,-40 Z", f:"#185FA5"},
+          {d:"M0,0 L69.3,-40 A80,80 0 0,1 80,0 Z", f:"#B5D4F4"},
+          {d:"M0,0 L80,0 A80,80 0 0,1 69.3,40 Z", f:"#378ADD"},
+          {d:"M0,0 L69.3,40 A80,80 0 0,1 40,69.3 Z", f:"#0C447C"},
+          {d:"M0,0 L40,69.3 A80,80 0 0,1 0,80 Z", f:"#85B7EB"},
+          {d:"M0,0 L0,80 A80,80 0 0,1 -40,69.3 Z", f:"#E6F1FB"},
+          {d:"M0,0 L-40,69.3 A80,80 0 0,1 -69.3,40 Z", f:"#378ADD"},
+          {d:"M0,0 L-69.3,40 A80,80 0 0,1 -80,0 Z", f:"#185FA5"},
+          {d:"M0,0 L-80,0 A80,80 0 0,1 -69.3,-40 Z", f:"#B5D4F4"},
+          {d:"M0,0 L-69.3,-40 A80,80 0 0,1 -40,-69.3 Z", f:"#0C447C"},
+          {d:"M0,0 L-40,-69.3 A80,80 0 0,1 0,-80 Z", f:"#85B7EB"},
+        ].map(p=>`<path d="${p.d}" fill="${p.f}" stroke="#fff" stroke-width="1.5"/>`).join('')}
+      </g>
+      <text x="270" y="30" font-size="10" fill="#888" font-family="sans-serif">Jan</text>
+      <text x="270" y="46" font-size="10" fill="#888" font-family="sans-serif">Feb</text>
+      <text x="270" y="62" font-size="10" fill="#888" font-family="sans-serif">Mrt</text>
+      <text x="270" y="78" font-size="10" fill="#888" font-family="sans-serif">Apr</text>
+      <text x="270" y="94" font-size="10" fill="#888" font-family="sans-serif">Mei</text>
+      <text x="270" y="110" font-size="10" fill="#888" font-family="sans-serif">Jun</text>
+      <text x="310" y="30" font-size="10" fill="#888" font-family="sans-serif">Jul</text>
+      <text x="310" y="46" font-size="10" fill="#888" font-family="sans-serif">Aug</text>
+      <text x="310" y="62" font-size="10" fill="#888" font-family="sans-serif">Sep</text>
+      <text x="310" y="78" font-size="10" fill="#888" font-family="sans-serif">Okt</text>
+      <text x="310" y="94" font-size="10" fill="#888" font-family="sans-serif">Nov</text>
+      <text x="18" y="105" font-size="11" fill="#555" font-family="sans-serif" font-weight="600">Omzet per maand</text>
+    </svg>`,
+    answer: 4,
+    options: ['Duidelijke boodschap','Aandacht & leesrichting','Nadruk via ontwerp','Rust & witruimte','Grafische presentatie'],
+    feedback_correct: '✓ Correct! Een taartdiagram is bedoeld voor verhoudingen (aandelen van een geheel), niet voor trends over tijd. Voor tijdreeksen gebruik je een lijn- of staafgrafiek.',
+    feedback_wrong: '✗ Niet helemaal. Denk na over het grafiektype zelf: een taartdiagram laat aandelen zien, maar hier wil je een ontwikkeling in de tijd tonen. Dat raakt het criterium Grafische presentatie.'
+  },
+  {
+    label: 'Vraag 4 — Alles even groot en even blauw',
+    description: 'Dit dashboard heeft 6 KPI-kaarten. Ze zijn allemaal even groot, hebben dezelfde kleur en hetzelfde lettertype. De omzetkaart — de belangrijkste — valt niet op.',
+    svg: `<svg viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">
+      ${[
+        {x:10,y:20,lbl:'Omzet',val:'€2,4M'},
+        {x:170,y:20,lbl:'Orders',val:'4.712'},
+        {x:330,y:20,lbl:'Klanten',val:'1.238'},
+        {x:10,y:110,lbl:'Marge',val:'14,2%'},
+        {x:170,y:110,lbl:'Kosten',val:'€1,8M'},
+        {x:330,y:110,lbl:'Winst',val:'€0,6M'},
+      ].map(k=>`
+        <rect x="${k.x}" y="${k.y}" width="140" height="72" rx="8" fill="#E6F1FB" stroke="#B5D4F4" stroke-width="1"/>
+        <text x="${k.x+12}" y="${k.y+22}" font-size="11" fill="#378ADD" font-family="sans-serif">${k.lbl}</text>
+        <text x="${k.x+12}" y="${k.y+52}" font-size="22" fill="#185FA5" font-family="sans-serif" font-weight="600">${k.val}</text>
+      `).join('')}
+    </svg>`,
+    answer: 2,
+    options: ['Duidelijke boodschap','Aandacht & leesrichting','Nadruk via ontwerp','Rust & witruimte','Grafische presentatie'],
+    feedback_correct: '✓ Correct! Alle kaarten zijn identiek — kleur, grootte en plaatsing zijn hetzelfde. Daardoor valt de belangrijkste KPI (omzet) niet op. Kleur en grootte zouden nadruk moeten geven.',
+    feedback_wrong: '✗ Niet helemaal. Kijk of de meest belangrijke KPI visueel opvalt. Alle kaarten zijn identiek qua kleur en grootte, waardoor er geen nadruk is op wat het belangrijkst is. Dat is het criterium Nadruk via ontwerp.'
+  },
+  {
+    label: 'Vraag 5 — Logica van links naar rechts',
+    description: 'Dit dashboard toont eerst de gedetailleerde tabel (midden-links), dan de samenvatting (rechts), en pas tot slot de KPI\'s bovenaan rechts. De lezer moet steeds terug springen.',
+    svg: `<svg viewBox="0 0 480 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">
+      <rect x="8" y="8" width="220" height="140" rx="8" fill="#fafaf8" stroke="#e0e0db" stroke-width="1"/>
+      <text x="18" y="24" font-size="10" fill="#aaa" font-family="sans-serif">Detailtabel (stap 2?)</text>
+      ${[0,1,2,3,4,5,6].map(i=>`
+        <line x1="18" y1="${36+i*14}" x2="218" y2="${36+i*14}" stroke="#eee" stroke-width="1"/>
+        <rect x="18" y="${28+i*14}" width="50" height="10" rx="2" fill="#e5e5e0"/>
+        <rect x="80" y="${28+i*14}" width="40" height="10" rx="2" fill="#e5e5e0"/>
+        <rect x="132" y="${28+i*14}" width="40" height="10" rx="2" fill="#e5e5e0"/>
+        <rect x="184" y="${28+i*14}" width="30" height="10" rx="2" fill="#e5e5e0"/>
+      `).join('')}
+      <rect x="240" y="8" width="110" height="60" rx="8" fill="#fafaf8" stroke="#e0e0db" stroke-width="1"/>
+      <text x="250" y="24" font-size="10" fill="#aaa" font-family="sans-serif">Samenvatting (3?)</text>
+      <rect x="250" y="30" width="90" height="30" rx="4" fill="#E6F1FB" stroke="#B5D4F4" stroke-width="1"/>
+      <text x="260" y="50" font-size="14" fill="#185FA5" font-family="sans-serif" font-weight="600">€2,4M</text>
+      <rect x="240" y="80" width="110" height="68" rx="8" fill="#fafaf8" stroke="#e0e0db" stroke-width="1"/>
+      <text x="250" y="96" font-size="10" fill="#aaa" font-family="sans-serif">Grafiek (4?)</text>
+      ${[0,1,2,3].map(i=>`<rect x="${252+i*22}" y="${130-i*12}" width="16" height="${20+i*12}" rx="2" fill="#185FA5"/>`).join('')}
+      <rect x="362" y="8" width="110" height="140" rx="8" fill="#EAF3DE" stroke="#C0DD97" stroke-width="1"/>
+      <text x="372" y="24" font-size="10" fill="#3B6D11" font-family="sans-serif">KPI's (1?)</text>
+      ${[0,1,2,3].map(i=>`
+        <rect x="372" y="${32+i*28}" width="90" height="22" rx="4" fill="#fff" stroke="#C0DD97" stroke-width="1"/>
+        <rect x="378" y="${36+i*28}" width="30" height="8" rx="2" fill="#C0DD97"/>
+        <rect x="415" y="${36+i*28}" width="40" height="8" rx="2" fill="#EAF3DE"/>
+      `).join('')}
+      <text x="8" y="168" font-size="10" fill="#A32D2D" font-family="sans-serif">→ Leesrichting loopt door het hele scherm heen en terug</text>
+    </svg>`,
+    answer: 1,
+    options: ['Duidelijke boodschap','Aandacht & leesrichting','Nadruk via ontwerp','Rust & witruimte','Grafische presentatie'],
+    feedback_correct: '✓ Correct! De informatie loopt niet logisch van links→rechts of boven→beneden. De kijker moet steeds springen. Het Z-patroon is niet gevolgd.',
+    feedback_wrong: '✗ Niet helemaal. Volg de volgorde van de elementen: de samenvatting staat rechts, de details links, KPIs rechts bovenaan. Dat vloeit niet logisch. Dat raakt het criterium Aandacht & leesrichting.'
+  }
+];
+
+/* Quiz state */
+let qCurrent = 0;
+let qAnswers = new Array(QUESTIONS.length).fill(null); // null = unanswered
+let qScore = 0;
+let qLocked = new Array(QUESTIONS.length).fill(false);
+
+function renderProgress(){
+  document.getElementById('qProgress').innerHTML = QUESTIONS.map((q,i)=>{
+    let cls = 'q-dot';
+    if(i===qCurrent) cls+=' active';
+    else if(qAnswers[i]!==null){
+      cls += qAnswers[i]===QUESTIONS[i].answer ? ' correct' : ' wrong';
+    } else cls+=' skipped';
+    return `<div class="${cls}" title="${q.label}">${i+1}</div>`;
+  }).join('<div style="flex:1;height:2px;background:#e5e5e0;border-radius:1px;align-self:center"></div>');
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[qCurrent];
+  const locked = qLocked[qCurrent];
+  const chosen = qAnswers[qCurrent];
+  const isLast = qCurrent === QUESTIONS.length-1;
+
+  const optionsHtml = q.options.map((opt,i)=>{
+    let cls = 'q-opt'+(locked?' locked':'');
+    if(locked){
+      if(i===q.answer) cls+=' correct';
+      else if(i===chosen && i!==q.answer) cls+=' wrong';
+    } else if(chosen===i) cls+=' selected';
+    const letter = String.fromCharCode(65+i);
+    return `<div class="${cls}" onclick="selectOption(${i})">
+      <div class="opt-letter">${letter}</div>
+      <span>${opt}</span>
+    </div>`;
+  }).join('');
+
+  const feedbackCls = 'q-feedback'+(locked?' show':'')+(locked?(chosen===q.answer?' ok':' nok'):'');
+  const feedbackTxt = locked ? (chosen===q.answer ? q.feedback_correct : q.feedback_wrong) : '';
+
+  document.getElementById('quizBody').innerHTML = `
+    <div class="quiz-body">
+      <div class="visual-box">
+        <div class="visual-title">${q.label}</div>
+        <div class="visual-svg-wrap">${q.svg}</div>
+      </div>
+      <p class="q-question">Welk criterium is in deze visual <strong>niet goed</strong> toegepast?</p>
+      <div class="q-options" id="qOpts">${optionsHtml}</div>
+      <div class="${feedbackCls}" id="qFeedback">${feedbackTxt}</div>
+      <div class="quiz-nav">
+        <button class="nav-btn" onclick="prevQ()" ${qCurrent===0?'disabled':''}>← Vorige</button>
+        <span class="q-counter">Vraag ${qCurrent+1} van ${QUESTIONS.length}</span>
+        ${locked
+          ? (isLast
+            ? `<button class="nav-btn primary" onclick="showResult()">Resultaat bekijken →</button>`
+            : `<button class="nav-btn primary" onclick="nextQ()">Volgende →</button>`)
+          : `<button class="nav-btn primary" onclick="confirmAnswer()" id="confirmBtn" ${chosen===null?'disabled':''}>Antwoord bevestigen</button>`
+        }
+      </div>
+    </div>`;
+
+  renderProgress();
+  updateScorePill();
+}
+
+function selectOption(i){
+  if(qLocked[qCurrent]) return;
+  qAnswers[qCurrent] = i;
+  renderQuestion();
+}
+
+function confirmAnswer(){
+  if(qAnswers[qCurrent]===null) return;
+  qLocked[qCurrent] = true;
+  if(qAnswers[qCurrent]===QUESTIONS[qCurrent].answer) qScore++;
+  renderQuestion();
+  updateScorePill();
+}
+
+function nextQ(){
+  if(qCurrent<QUESTIONS.length-1){ qCurrent++; renderQuestion(); }
+}
+function prevQ(){
+  if(qCurrent>0){ qCurrent--; renderQuestion(); }
+}
+function updateScorePill(){
+  const answered = qLocked.filter(Boolean).length;
+  document.getElementById('qScorePill').textContent = qScore+' / '+QUESTIONS.length;
+}
+
+function showResult(){
+  const pct = Math.round(qScore/QUESTIONS.length*100);
+  let emoji='😬', msg='Geen zorgen! Bekijk de uitleg bij elke vraag en probeer het opnieuw.';
+  if(pct>=80){emoji='🏆';msg='Uitstekend! Je herkent de criteria feilloos in echte visuals.';}
+  else if(pct>=60){emoji='👍';msg='Goed gedaan! Een paar criteria zijn nog wat lastig te herkennen.';}
+  else if(pct>=40){emoji='📖';msg='Aardig begin! Lees de uitleg goed door en probeer het nog eens.';}
+
+  const breakdown = QUESTIONS.map((q,i)=>{
+    const ok = qAnswers[i]===q.answer;
+    return `<div class="rb-row ${ok?'ok':'nok'}">
+      <span class="rb-ico">${ok?'✓':'✗'}</span>
+      <span><strong>${q.label.replace(/Vraag \d+ — /,'')}</strong> — antwoord: <em>${q.options[q.answer]}</em></span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('quizBody').innerHTML = `
+    <div class="quiz-result" style="display:block">
+      <div class="result-emoji">${emoji}</div>
+      <div class="result-score">${qScore} / ${QUESTIONS.length} goed</div>
+      <div class="result-msg">${msg}</div>
+      <div class="result-breakdown">${breakdown}</div>
+      <button class="retry-btn" onclick="retryQuiz()">↺ Opnieuw proberen</button>
+    </div>`;
+  renderProgress();
+}
+
+function retryQuiz(){
+  qCurrent=0;
+  qAnswers=new Array(QUESTIONS.length).fill(null);
+  qScore=0;
+  qLocked=new Array(QUESTIONS.length).fill(false);
+  updateScorePill();
+  renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
